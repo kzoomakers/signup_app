@@ -9,6 +9,18 @@ import time
 import threading
 import random
 
+# Set macOS dock name before Tk initializes
+if sys.platform == 'darwin':
+    try:
+        from Foundation import NSBundle
+        bundle = NSBundle.mainBundle()
+        if bundle:
+            info = bundle.localizedInfoDictionary() or bundle.infoDictionary()
+            if info:
+                info['CFBundleName'] = 'KMWaiver'
+    except ImportError:
+        pass  # PyObjC not installed
+
 # Configuration
 SCANS_DIR = "scans"
 SCAN_IMAGE_NAME = "scan.jpg"
@@ -22,10 +34,23 @@ THEME_FG = "#ffffff"  # White text
 BTN_FG = "#000000"    # Black text for better readability on light buttons
 
 def run_gui():
-    root = tk.Tk()
-    root.title("Scanner App")
+    # className sets WM_CLASS on Linux for taskbar/dock name
+    root = tk.Tk(className='KMWaiver')
+    root.title("KMWaiver")
     root.geometry("500x700")
     root.configure(bg=THEME_BG)
+    
+    # Set window/dock icon
+    try:
+        from PIL import Image, ImageTk
+        if os.path.exists("title.png"):
+            icon_img = Image.open("title.png")
+            icon_photo = ImageTk.PhotoImage(icon_img)
+            root.iconphoto(True, icon_photo)
+            # Keep a reference to prevent garbage collection
+            root._icon_photo = icon_photo
+    except Exception as e:
+        print(f"Could not set window icon: {e}")
 
     # --- Realistic Snowflake Effect (inspired by WebGL shader approach) ---
     canvas = tk.Canvas(root, bg=THEME_BG, highlightthickness=0)

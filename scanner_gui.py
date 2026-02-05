@@ -166,7 +166,8 @@ def run_gui():
     animate_snow()
     
     # Image persistence to prevent GC
-    current_images = [] 
+    current_images = []
+    animated_buttons = []  # Storage for animated button frames and references
 
     def clear_window():
         canvas.delete("ui")
@@ -177,6 +178,7 @@ def run_gui():
             if widget != canvas:
                 widget.destroy()
         current_images.clear()
+        animated_buttons.clear()  # Clear animated button references
 
     # UI Construction Helpers (placing items on canvas for transparency)
     
@@ -217,6 +219,72 @@ def run_gui():
         
         canvas.create_window(250, y, window=btn, tag="ui", anchor="n")
         return y + 50
+
+    def draw_animated_button(y, text, command, gif_path, text_color=None, gif_size=(32, 32)):
+        """Draw a button with an animated GIF above the text."""
+        if text_color is None:
+            text_color = BTN_FG
+        
+        frames = []
+        btn = None
+        
+        try:
+            from PIL import Image, ImageTk, ImageSequence
+            if os.path.exists(gif_path):
+                im = Image.open(gif_path)
+                # Load all frames and resize them
+                for frame in ImageSequence.Iterator(im):
+                    resized = frame.copy().resize(gif_size, Image.Resampling.LANCZOS)
+                    frames.append(ImageTk.PhotoImage(resized))
+                
+                if frames:
+                    # Keep references to prevent garbage collection
+                    current_images.extend(frames)
+                    
+                    # Create button with image above text (compound="top")
+                    btn = tk.Button(
+                        root, 
+                        text=text, 
+                        command=command, 
+                        font=("Arial", 12), 
+                        fg=text_color,
+                        image=frames[0],
+                        compound="top"  # Image above text
+                    )
+                    
+                    # Store button and frames for animation
+                    button_data = {'btn': btn, 'frames': frames, 'frame_index': 0}
+                    animated_buttons.append(button_data)
+                    
+                    # Animation function for this button
+                    def animate_button(data=button_data):
+                        try:
+                            if data['btn'].winfo_exists():
+                                data['frame_index'] = (data['frame_index'] + 1) % len(data['frames'])
+                                data['btn'].configure(image=data['frames'][data['frame_index']])
+                                root.after(100, lambda: animate_button(data))
+                        except Exception:
+                            pass
+                    
+                    # Start animation
+                    root.after(100, lambda: animate_button(button_data))
+                    
+        except Exception as e:
+            print(f"Error loading animated button GIF: {e}")
+        
+        # Fallback to regular button if GIF loading failed
+        if btn is None:
+            btn = tk.Button(root, text=text, command=command, font=("Arial", 12), fg=text_color)
+        
+        # Try to clean up button look on macOS
+        try:
+            btn.configure(highlightbackground=THEME_BG)
+        except: 
+            pass
+        
+        canvas.create_window(250, y, window=btn, tag="ui", anchor="n")
+        # Return more height to account for the GIF
+        return y + 70 if frames else y + 50
 
     # Snowflake toggle button image reference
     snow_toggle_image = [None]
@@ -520,7 +588,7 @@ def run_gui():
         y += 20
 
         y = draw_button(y, "Open folder with images", open_folder)
-        y = draw_button(y, "Delete all scanned images", delete_all_scans, text_color="red")
+        y = draw_animated_button(y, "Delete all scanned images", delete_all_scans, "trashcan.gif", text_color="red", gif_size=(40, 40))
         
         draw_snow_toggle()
         draw_credit_text()

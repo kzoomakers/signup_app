@@ -560,6 +560,9 @@ def run_gui():
         y = draw_button(y, "Visitor Liability Agreement", lambda: open_agreement("Visitor Liability Agreement"))
         y = draw_button(y, "Workshop Liability Agreement", lambda: open_agreement("Workshop Liability Agreement"))
         
+        y += 20  # Extra spacing before quit button
+        y = draw_button(y, "Quit", close_app)
+        
         draw_snow_toggle()
         draw_credit_text()
 
@@ -585,12 +588,12 @@ def run_gui():
         except Exception as e:
             print(f"Could not load scanner image: {e}")
 
-        y = draw_text(y, "Do you want to scan an ID card now?\n1. Place ID in scanner, top left photo facing down.\n2. Close lid\n3. Click yes", size=14)
+        y = draw_text(y, "Read the member agreement.\nTo scan ID card:\n1. Place ID in scanner, top left photo facing down.\n2. Close lid\n3. Click yes", size=14)
         y += 10
 
         # Side by side buttons
         b_yes = tk.Button(root, text="Yes", command=perform_scan, font=("Arial", 12), fg=BTN_FG, width=10)
-        b_no = tk.Button(root, text="No", command=close_app, font=("Arial", 12), fg=BTN_FG, width=10)
+        b_no = tk.Button(root, text="Go back", command=show_agreement_selection, font=("Arial", 12), fg=BTN_FG, width=10)
         
         try:
              b_yes.configure(highlightbackground=THEME_BG)

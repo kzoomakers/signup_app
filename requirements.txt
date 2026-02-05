@@ -1,0 +1,8 @@
+# This project relies on the Python Standard Library.
+# However, for JPG image support in Tkinter, we need Pillow.
+
+Pillow
+
+# Tkinter must be installed on your system.
+# Ubuntu/Debian: sudo apt-get install python3-tk
+# macOS: Usually included, or via Homebrew: brew install python-tk
